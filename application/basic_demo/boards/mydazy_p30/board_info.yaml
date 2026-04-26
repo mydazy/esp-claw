@@ -1,0 +1,5 @@
+board: mydazy_p30
+chip: esp32s3
+version: 1.0.0
+description: "MyDazy P30 (ESP32-S3, 1.83-inch 284x240 IPS, ES8311 + ES7210, AXS5106L touch)"
+manufacturer: "MyDazy"
