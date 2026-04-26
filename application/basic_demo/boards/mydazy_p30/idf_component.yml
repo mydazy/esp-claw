@@ -1,0 +1,6 @@
+## IDF Component Manager Manifest File
+dependencies:
+  mydazy/esp_lcd_jd9853:
+    version: "^2.0.0"
+    public: true
+  idf: ">=5.4"

@@ -1,0 +1,83 @@
+version: 1.0.0
+# MyDazy P30 devices
+devices:
+
+  # ES8311 audio DAC (playback).
+  - name: audio_dac
+    chip: es8311
+    type: audio_codec
+    version: default
+    config:
+      adc_enabled: false
+      dac_enabled: true
+      dac_max_channel: 1
+      dac_channel_mask: "1"
+      dac_init_gain: 0
+      mclk_enabled: true
+    peripherals:
+      - name: i2s_audio_out
+      - name: i2c_master
+        address: 0x30
+        frequency: 400000
+
+  # ES7210 quad-channel audio ADC; enable all 4 mic inputs to match upstream
+  # mydazy-p30 (mic_selected = MIC1|MIC2|MIC3|MIC4). The board only routes
+  # MIC1 + MIC2 to actual analogue mics, but leaving the other slots open
+  # avoids I2S-frame slot-count mismatches with the codec driver.
+  - name: audio_adc
+    chip: es7210
+    type: audio_codec
+    version: default
+    config:
+      adc_enabled: true
+      adc_max_channel: 4
+      adc_channel_mask: "1111"
+      adc_init_gain: 30
+    peripherals:
+      - name: i2s_audio_in
+      - name: i2c_master
+        address: 0x80
+        frequency: 400000
+
+  # JD9853 SPI LCD (Jadard 1.83" IPS).
+  # Native orientation is 240 (H) x 284 (V); the firmware rotates to
+  # 284 x 240 landscape via swap_xy + mirror_x.
+  # No dedicated reset GPIO: hard reset is performed by toggling the
+  # shared audio power rail (gpio_audio_pwr_en, pin 9).
+  - name: display_lcd
+    chip: jd9853
+    type: display_lcd
+    sub_type: spi
+    version: default
+    dependencies:
+      mydazy/esp_lcd_jd9853:
+        version: "^2.0.0"
+        require: public
+    config:
+      mirror_x: true
+      mirror_y: false
+      swap_xy: true
+      x_max: 284
+      y_max: 240
+      invert_color: false
+      io_spi_config:
+        cs_gpio_num: 39
+        dc_gpio_num: 48
+        spi_mode: 0
+        pclk_hz: 40000000
+        lcd_cmd_bits: 8
+        lcd_param_bits: 8
+        trans_queue_depth: 10
+        flags:
+          sio_mode: true
+
+      lcd_panel_config:
+        reset_gpio_num: -1
+        rgb_ele_order: LCD_RGB_ELEMENT_ORDER_RGB
+        bits_per_pixel: 16
+        data_endian: LCD_RGB_DATA_ENDIAN_BIG
+        flags:
+          reset_active_high: false
+
+    peripherals:
+      - name: spi_master

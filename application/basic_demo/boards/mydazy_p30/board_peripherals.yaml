@@ -1,0 +1,84 @@
+version: 1.0.0
+# MyDazy P30 peripherals
+peripherals:
+
+  # AUD_VDD-3.3V master switch shared by ES8311 / ES7210 / LCD.
+  # The early-boot constructor in setup_device.c already drove pin 9 HIGH
+  # before app_main(); this peripheral entry just keeps the pad config
+  # consistent so deinit works. The actual settle time for the codecs
+  # comes from the constructor running ~100+ ms before the codec init.
+  - name: gpio_audio_pwr_en
+    type: gpio
+    role: io
+    config:
+      pin: 9
+      mode: GPIO_MODE_OUTPUT
+      pull_up: false
+      default_level: 1
+
+  # Audio amplifier enable (ES8311 PA).
+  - name: gpio_pa_control
+    type: gpio
+    role: io
+    config:
+      pin: 10
+      mode: GPIO_MODE_OUTPUT
+      pull_up: true
+      default_level: 1
+
+  # LCD backlight stays OFF during boot. setup_device.c arms an esp_timer
+  # in the JD9853 panel factory that flips this pin HIGH ~1.2 s later,
+  # after dev_display_lcd has run reset/init/disp_on AND the emote app
+  # has had time to paint its first frame. Skips the white/garbled flash.
+
+  # I2C bus shared by ES8311 (0x30), ES7210 (0x80), and the AXS5106L
+  # touch IC (touch driver wiring lands in a follow-up).
+  # External 10 k pull-ups are present on the board.
+  - name: i2c_master
+    type: i2c
+    role: master
+    config:
+      port: 1
+      pins:
+        sda: 11
+        scl: 12
+
+  # I2S0 full-duplex: ES8311 (DAC, dout=13) + ES7210 (ADC, din=18).
+  - name: i2s_audio_out
+    type: i2s
+    role: master
+    format: std-out
+    config: &i2s0_config
+      port: 0
+      sample_rate_hz: 24000
+      mclk_multiple: 256
+      data_bit_width: 16
+      slot_bit_width: I2S_SLOT_BIT_WIDTH_AUTO
+      slot_mode: I2S_SLOT_MODE_STEREO
+      slot_mask: I2S_STD_SLOT_BOTH
+      ws_width: 16
+      pins:
+        mclk: 17
+        bclk: 16
+        ws: 14
+        dout: 13
+        din: 18
+
+  - name: i2s_audio_in
+    type: i2s
+    role: master
+    format: std-in
+    config: *i2s0_config
+
+  # SPI2 for JD9853 LCD; single direction (MOSI only).
+  # max_transfer_sz = 240 * 80 * 2 covers an 80-line LVGL flush buffer.
+  - name: spi_master
+    type: spi
+    role: master
+    config:
+      spi_bus_config:
+        spi_port: SPI2_HOST
+        mosi_io_num: 38
+        miso_io_num: -1
+        sclk_io_num: 47
+        max_transfer_sz: 38400
